@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+import sys
+from google import genai
+
+# ==========================
+# CONFIG
+# ==========================
+API_KEY = "GEMINI-API-KEY-HERE"
+MODEL_NAME = "gemini-2.5-flash-lite"
+MAX_TOKENS = 4096
+
+SYSTEM_PROMPT = (
+    "Responde siempre de forma clara, técnica y en español."
+)
+
+def main():
+    if API_KEY.startswith("AQUI_TU_"):
+        print("Error: edita el script y pon tu API key en API_KEY.", file=sys.stderr)
+        sys.exit(1)
+
+    client = genai.Client(api_key=API_KEY)
+
+    # Leer prompt: argumentos o stdin
+    if len(sys.argv) > 1:
+        user_prompt = " ".join(sys.argv[1:])
+    else:
+        user_prompt = sys.stdin.read()
+
+    if not user_prompt.strip():
+        print("Uso: gemini-py \"pregunta\"  o  echo 'texto' | gemini-py", file=sys.stderr)
+        sys.exit(1)
+
+    full_prompt = f"{SYSTEM_PROMPT}\n\nPregunta del usuario:\n{user_prompt}"
+
+    try:
+        response = client.models.generate_content(
+            model=MODEL_NAME,
+            contents=full_prompt,
+            config=genai.types.GenerateContentConfig(
+                max_output_tokens=MAX_TOKENS,
+                temperature=0.4,
+            ),
+        )
+    except Exception as e:
+        print("Error llamando a Gemini:", e, file=sys.stderr)
+        sys.exit(1)
+
+    # Intento directo (SDK nuevo soporta .text según docs)
+    text = (response.text or "").strip() if getattr(response, "text", None) else ""
+
+    if text:
+        print(text)
+    else:
+        # Fallback: volcar algo legible si por lo que sea .text viniera vacío
+        print(repr(response))
+
+if __name__ == "__main__":
+    main()
